@@ -1,0 +1,46 @@
+name: Build OpenRV Portable Windows
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Dependencies
+        run: |
+          choco install cmake git python3 -y
+          choco install ffmpeg -y
+
+      - name: Clone OpenRV
+        run: |
+          git clone --recursive https://github.com/AcademySoftwareFoundation/OpenRV.git
+          cd OpenRV
+          git checkout v2.0.0
+
+      - name: Configure CMake
+        run: |
+          cd OpenRV
+          mkdir build
+          cd build
+          cmake .. -A x64 -DOPENRV_USE_FFMPEG=ON -DFFMPEG_NONFREE=ON -DOPENRV_USE_OCIO=ON
+
+      - name: Build OpenRV
+        run: |
+          cd OpenRV/build
+          cmake --build . --config Release --parallel
+
+      - name: Package Portable ZIP
+        run: |
+          cd OpenRV/build/Release
+          7z a ../../OpenRV_Portable_Win64.zip *
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenRV_Portable_Win64
+          path: OpenRV/OpenRV_Portable_Win64.zip
